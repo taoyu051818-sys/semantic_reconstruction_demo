@@ -1,0 +1,56 @@
+{
+  "sample_name": "kodim15",
+  "assets": {
+    "original": "C:\\path\\to\\kodak\\kodim15.png",
+    "page2_box": "C:\\path\\to\\sam3_combined\\boxes\\kodim15.png",
+    "page2_overlay": "C:\\path\\to\\sam3_combined\\overlay\\kodim15.png",
+    "prior": "C:\\path\\to\\author_prior\\kodim15.png",
+    "global_restore": "C:\\path\\to\\global_restore\\kodim15.png",
+    "region_restore": "C:\\path\\to\\region_restore\\kodim15_face_sweater_remaining_composited.png"
+  },
+  "hero_cards": [
+    "kodim15 / Kodak sample",
+    "ImageTextCoding author model",
+    "Mask-guided semantic reconstruction"
+  ],
+  "visible_regions": [
+    "background",
+    "face",
+    "hair",
+    "sweater"
+  ],
+  "main_subject": "young girl",
+  "segmentation_guidance": "segment the image into background, face, hair and sweater regions",
+  "semantic_tags": [
+    "portrait",
+    "girl",
+    "face",
+    "sweater"
+  ],
+  "detail_tags": [
+    "painted face",
+    "hair silhouette",
+    "knit sweater texture"
+  ],
+  "mask_route": [
+    "manual subject selection",
+    "SAM3 prompts",
+    "mask merge",
+    "region map"
+  ],
+  "semantic_route": [
+    "global caption",
+    "local face prompt",
+    "local sweater prompt"
+  ],
+  "subject_spots": [
+    "background / context",
+    "face / subject",
+    "sweater / texture"
+  ],
+  "compression": {
+    "bpp": "0.0576",
+    "stream_bits": "33,980",
+    "model": "ITC-Tuned"
+  }
+}

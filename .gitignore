@@ -1,0 +1,3 @@
+__pycache__/
+*.pyc
+config/demo_paths.local.json
