@@ -1,15 +1,15 @@
 # Semantic Reconstruction Demo
 
-This folder is a cleaned export of the code path used for the dissertation demo and defense material. It keeps only the parts that are directly related to the final narrative:
+This repository is a cleaned subset of the final dissertation demo pipeline. It is designed for presentation and reproduction of the **prior-constrained semantic reconstruction** workflow rather than for full training or benchmark research.
+
+The demo follows a simple four-stage story:
 
 1. Start from an input Kodak image.
-2. Generate region masks with SAM3.
-3. Show an author-model prior from the ImageTextCoding pipeline.
-4. Compare global restoration and mask-guided restoration in a small Web demo.
+2. Generate semantic region masks with SAM3.
+3. Show a low-bitrate prior produced by a fine-tuned ImageTextCoding `cheng2020-attn` model.
+4. Compare global restoration and mask-guided restoration results.
 
-The goal of this folder is not to package the full research workspace. It is a lightweight, reviewable subset that can be uploaded to GitHub and explained on its own.
-
-## Folder structure
+## Repository layout
 
 ```text
 semantic_reconstruction_demo/
@@ -21,72 +21,147 @@ semantic_reconstruction_demo/
 │  └─ run_sam3_text_mask.py
 ├─ web/
 │  └─ index.html
+├─ .gitignore
 ├─ requirements.txt
 ├─ serve_demo.py
 └─ README.md
 ```
 
-## What each file does
+## What is included
 
 - `serve_demo.py`
-  - Small local HTTP server for the demo pages.
-  - Reads demo assets from `config/demo_paths.json`.
-  - Serves `/api/demo` and `/media`.
+  - Small HTTP server for the defense/demo UI.
+  - Serves `web/index.html`, `/api/demo`, and `/media`.
 
 - `web/index.html`
-  - Multi-page presentation UI for the dissertation demo.
-  - Focuses on the four-page explanation flow used in the defense.
+  - The four-page web demo used during the dissertation presentation.
 
 - `scripts/run_sam3_text_mask.py`
   - Runs text-prompted SAM3 segmentation for a single prompt such as `face`, `hair`, or `sweater`.
-  - Produces `masks/`, `overlay/`, `boxes/`, and `meta/`.
 
 - `scripts/combine_region_masks.py`
-  - Combines separate face / hair / sweater masks into one presentation-friendly overlay and box image.
+  - Combines separate masks into one clean overlay for Page 2 of the demo.
 
 - `config/demo_paths.json`
-  - Local asset mapping used by the demo right now.
-  - Replace paths as needed before uploading or rerunning elsewhere.
+  - Local path mapping for the current machine.
 
-## External dependencies
+- `config/demo_paths.example.json`
+  - Example config for adapting the demo to another machine.
 
-This folder intentionally does **not** vendor the large external model repositories or checkpoints. It expects them to exist locally.
+## External model dependencies
 
-### SAM3
+This repository does **not** vendor the large external models. It expects them to be available locally.
 
-The currently working segmentation path is the ComfyUI-RMBG-flavoured SAM3 setup that reproduced the earlier results:
+### 1. Cheng-2020 / ImageTextCoding prior generator
+
+Used for:
+- generating the low-bitrate prior shown on Page 3
+- producing the decoded prior image that acts as the reconstruction anchor
+
+Relevant local weights:
+
+- base CompressAI Cheng checkpoint:
+  - `F:\26.3.13\StableCodec\weights\compressai\cheng2020-attn-q1-mse-pretrained.pth.tar`
+- fine-tuned ImageTextCoding Cheng checkpoint:
+  - `F:\26.3.13\ImageTextCoding_repo_temp\lic-weights\cheng\cheng_4_mse0.5_vgg0.2_i2t0.2_iqa0.1.pth.tar`
+
+Relevant local output currently used by the demo:
+
+- decoded prior image:
+  - `F:\26.3.13\StableCodec\outputs\itc_author_regen_kodim15\kodim15.png`
+
+### 2. DiffBIR 2.1 restoration
+
+Used for:
+- global restoration result
+- region-guided restoration result shown on Page 4
+
+Relevant local weights:
+
+- DiffBIR core checkpoint:
+  - `F:\26.3.13\models\misc_sggic\DiffBIR_v2.1.pt`
+- stage-1 cleaner / SwinIR:
+  - `F:\26.3.13\models\misc_sggic\general_swinir_v1.ckpt`
+- Stable Diffusion 2.1 backbone:
+  - `F:\26.3.13\models\misc_sggic\v2-1_512-ema-pruned.ckpt`
+
+Other related local files present in the same folder:
+
+- `F:\26.3.13\models\misc_sggic\BSRNet.pth`
+- `F:\26.3.13\models\misc_sggic\realesrgan_s4_swinir_100k.pth`
+- `F:\26.3.13\models\misc_sggic\v1_general.pth`
+- `F:\26.3.13\models\misc_sggic\v2.pth`
+
+Relevant local outputs currently used by the demo:
+
+- global-only restoration:
+  - `F:\26.3.13\StableCodec\outputs\itc_author_restore_kodak_global_only\kodim15.png`
+- face + sweater + remaining composited restoration:
+  - `F:\26.3.13\StableCodec\outputs\kodim15_face_sweater_remaining_restore\kodim15_face_sweater_remaining_composited.png`
+
+### 3. SAM3 segmentation
+
+Used for:
+- generating region masks for Page 2
+- building face / hair / sweater overlays
+
+Currently working local setup:
 
 - code root:
-  - `external/ComfyUI-RMBG/models`
+  - `F:\26.3.13\StableCodec\external\ComfyUI-RMBG\models`
 - checkpoint:
   - `F:\26.3.13\models\sam3\sam3.pt`
 
-You can override these paths with CLI flags or environment variables:
+Also present locally:
 
-- `SAM3_CODE_ROOT`
-- `SAM3_CHECKPOINT`
+- `F:\26.3.13\models\sam3\sam3.safetensors`
 
-### Demo assets
+The currently validated reproduction path is the **ComfyUI-RMBG-flavoured SAM3 + `sam3.pt`** route, because it reproduced the earlier segmentation behaviour more reliably than the later `safetensors + official repo` combination.
 
-The demo currently points to local generated assets, including:
+Relevant local outputs currently used by the demo:
 
-- Kodak input image
-- combined SAM3 masks
-- author prior image
-- global restoration result
-- region-composited restoration result
+- combined Page 2 box image:
+  - `F:\26.3.13\StableCodec\outputs\sam3_kodim15_4part_comfy_pt_combined\boxes\kodim15.png`
+- combined Page 2 overlay image:
+  - `F:\26.3.13\StableCodec\outputs\sam3_kodim15_4part_comfy_pt_combined\overlay\kodim15.png`
 
-These paths are all defined in `config/demo_paths.json`.
+## Minimal startup
 
-## Install
+If you only want to run the web demo, you do **not** need to rerun all models. You only need:
 
-Use the same Python environment as the rest of the project, or install the minimal requirements:
+1. Python dependencies
+2. `config/demo_paths.json`
+3. Existing generated image assets
+
+### Install
 
 ```powershell
-pip install -r requirements.txt
+Set-Location 'F:\26.3.13\StableCodec\semantic_reconstruction_demo'
+& 'F:\26.3.13\StableCodec\.mamba\envs\stablecodec\python.exe' -m pip install -r .\requirements.txt
 ```
 
-## Run the demo
+### Configure local asset paths
+
+Edit:
+
+- `config/demo_paths.json`
+
+If starting from scratch on another machine, copy:
+
+```powershell
+Copy-Item .\config\demo_paths.example.json .\config\demo_paths.json
+```
+
+Then replace the example paths with your own local paths for:
+
+- original image
+- Page 2 box image
+- Page 2 overlay image
+- prior image
+- global restoration image
+- region restoration image
+
+### Launch the demo
 
 ```powershell
 Set-Location 'F:\26.3.13\StableCodec\semantic_reconstruction_demo'
@@ -96,16 +171,21 @@ Set-Location 'F:\26.3.13\StableCodec\semantic_reconstruction_demo'
   --port 8788
 ```
 
-Then open:
+Open:
 
 - [http://127.0.0.1:8788](http://127.0.0.1:8788)
 
-## Run SAM3 for one prompt
+## Reproducing Page 2 masks
+
+### Run SAM3 for one prompt
 
 Example:
 
 ```powershell
 Set-Location 'F:\26.3.13\StableCodec\semantic_reconstruction_demo'
+$env:SAM3_CODE_ROOT='F:\26.3.13\StableCodec\external\ComfyUI-RMBG\models'
+$env:SAM3_CHECKPOINT='F:\26.3.13\models\sam3\sam3.pt'
+
 & 'F:\26.3.13\StableCodec\.mamba\envs\stablecodec\python.exe' `
   '.\scripts\run_sam3_text_mask.py' `
   --input 'F:\26.3.13\ImageTextCoding_repo_temp\kodak\kodim15.png' `
@@ -116,7 +196,12 @@ Set-Location 'F:\26.3.13\StableCodec\semantic_reconstruction_demo'
   --output_dir 'F:\26.3.13\StableCodec\outputs\sam3_kodim15_face_comfy_pt'
 ```
 
-## Combine region masks for Page 2
+Repeat for:
+
+- `hair`
+- `sweater`
+
+### Combine face / hair / sweater into one overlay
 
 ```powershell
 Set-Location 'F:\26.3.13\StableCodec\semantic_reconstruction_demo'
@@ -129,10 +214,13 @@ Set-Location 'F:\26.3.13\StableCodec\semantic_reconstruction_demo'
   --output-dir 'F:\26.3.13\StableCodec\outputs\sam3_kodim15_4part_comfy_pt_combined'
 ```
 
-## Suggested GitHub scope
+## Notes for GitHub publication
 
-If you want to upload only the clean subset, this folder is a good unit to publish:
+Before publishing publicly, you may want to:
 
-- `semantic_reconstruction_demo/`
+- keep `config/demo_paths.example.json`
+- remove or replace local-only absolute paths in `config/demo_paths.json`
+- add a repo root `LICENSE` if needed
+- mention that large checkpoints are expected to be installed separately
 
-You can then mention in the repository README that large checkpoints and third-party model repos are expected to be installed separately.
+This repository is intended to show the **demo path and orchestration logic**, not to redistribute large third-party checkpoints.

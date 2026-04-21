@@ -37,7 +37,7 @@ def build_demo_payload(config: dict) -> dict:
             "hero_cards",
             [
                 f"{sample_name} / Kodak sample",
-                "ImageTextCoding author model",
+                "ImageTextCoding prior model",
                 "Mask-guided semantic reconstruction",
             ],
         ),
